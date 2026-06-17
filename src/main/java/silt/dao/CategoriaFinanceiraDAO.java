@@ -1,0 +1,9 @@
+package silt.dao;
+import silt.database.ConnectionFactory; import silt.model.CategoriaFinanceira; import java.sql.*; import java.util.*;
+public class CategoriaFinanceiraDAO {
+ public List<CategoriaFinanceira> listarAtivas(){return query("SELECT * FROM categorias_financeiras WHERE estado='ATIVO' ORDER BY tipo,nome");}
+ public List<CategoriaFinanceira> listarAtivasPorTipo(String tipo){List<CategoriaFinanceira> l=new ArrayList<>();String sql="SELECT * FROM categorias_financeiras WHERE estado='ATIVO' AND tipo=? ORDER BY nome";try(Connection c=ConnectionFactory.getConnection();PreparedStatement s=c.prepareStatement(sql)){s.setString(1,tipo);ResultSet r=s.executeQuery();while(r.next())l.add(map(r));}catch(SQLException e){throw new RuntimeException("Erro ao listar categorias por tipo: "+e.getMessage(),e);}return l;}
+ public CategoriaFinanceira buscarPorNomeETipo(String nome,String tipo){String sql="SELECT * FROM categorias_financeiras WHERE nome=? AND tipo=? AND estado='ATIVO' LIMIT 1";try(Connection c=ConnectionFactory.getConnection();PreparedStatement s=c.prepareStatement(sql)){s.setString(1,nome);s.setString(2,tipo);ResultSet r=s.executeQuery();return r.next()?map(r):null;}catch(SQLException e){throw new RuntimeException("Erro ao buscar categoria financeira: "+e.getMessage(),e);} }
+ private List<CategoriaFinanceira> query(String sql){List<CategoriaFinanceira> l=new ArrayList<>();try(Connection c=ConnectionFactory.getConnection();PreparedStatement s=c.prepareStatement(sql);ResultSet r=s.executeQuery()){while(r.next())l.add(map(r));}catch(SQLException e){throw new RuntimeException("Erro ao listar categorias financeiras: "+e.getMessage(),e);}return l;}
+ private CategoriaFinanceira map(ResultSet r)throws SQLException{CategoriaFinanceira c=new CategoriaFinanceira();c.setIdCategoria(r.getInt("id_categoria"));c.setNome(r.getString("nome"));c.setTipo(r.getString("tipo"));c.setEstado(r.getString("estado"));return c;}
+}

@@ -1,0 +1,8 @@
+package silt.dao;
+import silt.database.ConnectionFactory; import java.math.BigDecimal; import java.sql.*;
+public class DashboardDAO {
+ public int contarProdutosAtivos(){return contar("SELECT COUNT(*) total FROM produtos WHERE estado='ATIVO'");} public int contarProdutosStockBaixo(){return contar("SELECT COUNT(*) total FROM produtos WHERE estado='ATIVO' AND quantidade_stock<=stock_minimo");} public int contarFornecedoresAtivos(){return contar("SELECT COUNT(*) total FROM fornecedores WHERE estado='ATIVO'");} public int contarClientesDepartamentosAtivos(){return contar("SELECT COUNT(*) total FROM clientes_departamentos WHERE estado='ATIVO'");} public int contarEntradasStock(){return contar("SELECT COUNT(*) total FROM movimentos_stock WHERE tipo_movimento='ENTRADA'");} public int contarSaidasStock(){return contar("SELECT COUNT(*) total FROM movimentos_stock WHERE tipo_movimento='SAIDA'");}
+ public BigDecimal calcularTotalReceitas(){return total("RECEITA");} public BigDecimal calcularTotalDespesas(){return total("DESPESA");}
+ private int contar(String sql){try(Connection c=ConnectionFactory.getConnection();PreparedStatement s=c.prepareStatement(sql);ResultSet r=s.executeQuery()){return r.next()?r.getInt("total"):0;}catch(SQLException e){throw new RuntimeException("Erro no dashboard: "+e.getMessage(),e);} }
+ private BigDecimal total(String tipo){String sql="SELECT COALESCE(SUM(valor),0) total FROM movimentos_financeiros WHERE tipo=?";try(Connection c=ConnectionFactory.getConnection();PreparedStatement s=c.prepareStatement(sql)){s.setString(1,tipo);ResultSet r=s.executeQuery();return r.next()?r.getBigDecimal("total"):BigDecimal.ZERO;}catch(SQLException e){throw new RuntimeException("Erro financeiro no dashboard: "+e.getMessage(),e);} }
+}

@@ -1,0 +1,12 @@
+package silt.dao;
+import silt.database.ConnectionFactory; import java.sql.*; import java.util.*;
+public class RelatorioDAO {
+ public List<Object[]> relatorioProdutos(){return consulta("SELECT codigo,nome,categoria,unidade_medida,quantidade_stock,stock_minimo,preco_unitario,estado FROM produtos ORDER BY nome");}
+ public List<Object[]> relatorioProdutosStockBaixo(){return consulta("SELECT codigo,nome,categoria,unidade_medida,quantidade_stock,stock_minimo,preco_unitario,estado FROM produtos WHERE estado='ATIVO' AND quantidade_stock<=stock_minimo ORDER BY nome");}
+ public List<Object[]> relatorioFornecedores(){return consulta("SELECT nome,nif,telefone,email,endereco,estado FROM fornecedores ORDER BY nome");}
+ public List<Object[]> relatorioClientesDepartamentos(){return consulta("SELECT nome,tipo,telefone,email,endereco,estado FROM clientes_departamentos ORDER BY nome");}
+ public List<Object[]> relatorioMovimentosStock(){return consulta("SELECT ms.data_movimento,ms.tipo_movimento,p.codigo,p.nome,ms.quantidade,ms.valor_unitario,ms.valor_total,COALESCE(f.nome,''),COALESCE(cd.nome,''),u.nome FROM movimentos_stock ms JOIN produtos p ON p.id_produto=ms.id_produto JOIN usuarios u ON u.id_usuario=ms.id_usuario LEFT JOIN fornecedores f ON f.id_fornecedor=ms.id_fornecedor LEFT JOIN clientes_departamentos cd ON cd.id_cliente_departamento=ms.id_cliente_departamento ORDER BY ms.data_movimento DESC");}
+ public List<Object[]> relatorioReceitas(){return consulta(fin("WHERE mf.tipo='RECEITA'"));} public List<Object[]> relatorioDespesas(){return consulta(fin("WHERE mf.tipo='DESPESA'"));} public List<Object[]> relatorioFinanceiroGeral(){return consulta(fin(""));}
+ private String fin(String where){return "SELECT mf.data_movimento,mf.tipo,COALESCE(cf.nome,''),mf.valor,mf.forma_pagamento,mf.entidade,mf.origem_referencia,u.nome,mf.descricao FROM movimentos_financeiros mf JOIN usuarios u ON u.id_usuario=mf.id_usuario LEFT JOIN categorias_financeiras cf ON cf.id_categoria=mf.id_categoria "+where+" ORDER BY mf.data_movimento DESC";}
+ private List<Object[]> consulta(String sql){List<Object[]> dados=new ArrayList<>();try(Connection c=ConnectionFactory.getConnection();PreparedStatement s=c.prepareStatement(sql);ResultSet r=s.executeQuery()){int n=r.getMetaData().getColumnCount();while(r.next()){Object[] row=new Object[n];for(int i=0;i<n;i++)row[i]=r.getObject(i+1);dados.add(row);}}catch(SQLException e){throw new RuntimeException("Erro ao gerar relatório: "+e.getMessage(),e);}return dados;}
+}
